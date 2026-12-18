@@ -1,17 +1,18 @@
-# Medical chatbot answers under an LLM judge
+<div align="center">
 
-An evaluation of about **4,000 chatbot answers to medication questions**.
-The answers came from four LLM variants (ChatGPT, Claude, LLaMA2, Clova) and were graded by GPT-4 Turbo acting as a judge.
-The judge compared each answer against expert reference answers built from public drug label data.
-The study looked for which question types fail most, how the models differ, and whether answers suit three special user groups: older adults, children and adolescents.
+# 💊 Medical Chatbot Answers under an LLM Judge
 
-The main findings were:
-- Dosage ("how do I take it") questions were the largest and most important category.
-- LLaMA2 gave the most complete answers, while ChatGPT was strongest on depth and appropriateness.
-- No model handled questions from adolescents suitably.
+### 4,000 answers about medicines, four chatbots, one judge: where do they go wrong, and for whom?
 
-The judge code from 2024 was not kept.
-`judge/` is a **labelled rebuild** of it, with the checks the original analysis lacked.
+<img src="https://img.shields.io/badge/GPT--4%20Turbo-judge-412991?style=for-the-badge&logo=openai&logoColor=white" alt="GPT-4 Turbo judge"> <img src="https://img.shields.io/badge/Models-4%20LLMs-0EA5E9?style=for-the-badge" alt="Models 4 LLMs"> <img src="https://img.shields.io/badge/Answers-about%204%2C000-16A34A?style=for-the-badge" alt="Answers about 4,000"> <img src="https://img.shields.io/badge/Hongik-AIA%20Lab-0369A1?style=for-the-badge" alt="Hongik AIA Lab">
+
+[Journey](docs/JOURNEY.md)
+
+</div>
+
+| 🎯 Problem | 🛠️ What I built | 📈 Result |
+|:--|:--|:--|
+| People ask chatbots how to take their medicines, and a wrong dose or interaction has a direct cost | Questions and expert answers from public drug labels, answers from ChatGPT, Claude, LLaMA2 and Clova, and a rubric-based GPT-4 Turbo judge | Dosage questions were the largest and most important failure area<br>Re-reading found four limits, including a judge never checked against humans |
 
 | | |
 |---|---|
@@ -20,19 +21,39 @@ The judge code from 2024 was not kept.
 | My role | Question set and answer collection, judge criteria, analysis and reporting |
 | Related | Evaluation design here carried into [SeoulFit](https://github.com/chaechae618/seoulfit) and [M2M](https://github.com/chaechae618/M2M) |
 
-## Why this project
+## 💡 Why this exists
 
-By 2024 people were already asking general chatbots how to take their medicines.
-A wrong answer about a dose, an interaction or use in pregnancy has a direct cost.
-A question asked on behalf of a child or an older parent needs a different answer from one for a healthy adult.
-The lab wanted to know where these answers go wrong before building anything medical on top of an LLM.
+> 👵 *"Can I take this cold medicine with my blood pressure pills?" asked on behalf of a parent, typed into a general chatbot.*
 
-Checking 4,000 answers by hand was not feasible.
-Asking an LLM to grade them was, provided it graded against a trusted reference rather than its own knowledge.
-That framing shaped every later choice: build questions from public drug label data, so that every question has an expert answer.
-Then grade agreement with that answer on a fixed rubric and slice the results by question type, model and user group.
+By 2024 people were already asking chatbots how to take their medicines. A wrong answer about a dose, an interaction or pregnancy has a direct cost, and a question asked for a child or an older parent needs a different answer from one for a healthy adult.
 
-## Design decisions
+The lab wanted to know where these answers go wrong before building anything medical on top of an LLM. Grading 4,000 answers by hand was not feasible. Letting an LLM grade them was, if it graded against a **trusted reference** rather than its own knowledge.
+
+**The question:** which question types, models and user groups get the weakest answers?
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    DL[("💊 Public drug label data")]:::store --> T["🧩 10 question templates"]:::rule
+    T --> QA["❓ Questions plus<br/>expert reference answers"]:::input
+    QA --> M1["🤖 ChatGPT"]:::ai
+    QA --> M2["🤖 Claude"]:::ai
+    QA --> M3["🤖 LLaMA2"]:::ai
+    QA --> M4["🤖 Clova"]:::ai
+    M1 & M2 & M3 & M4 --> J{"⚖️ GPT-4 Turbo judge<br/>reference plus rubric"}:::rule
+    QA --> J
+    J --> S["📊 Scores by question type,<br/>model and user group"]:::out
+    classDef input fill:#FFF3E0,stroke:#FB8C00,stroke-width:2px,color:#E65100
+    classDef ai fill:#EDE7F6,stroke:#7E57C2,stroke-width:2px,color:#4527A0
+    classDef rule fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20
+    classDef store fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    classDef out fill:#FCE4EC,stroke:#D81B60,stroke-width:2px,color:#880E4F
+    classDef warn fill:#FFEBEE,stroke:#E53935,stroke-width:2px,color:#B71C1C
+    classDef hw fill:#ECEFF1,stroke:#546E7A,stroke-width:2px,color:#263238
+```
+
+## 🧭 Design decisions
 
 | Decision | Alternative we rejected | Why |
 |---|---|---|
@@ -43,20 +64,7 @@ Then grade agreement with that answer on a fixed rubric and slice the results by
 | Rubric: accuracy, completeness, clarity, depth (1 to 5), plus suitability for the asking group | One overall score | Separate criteria show why an answer fails. Suitability isolates the special-population problem |
 | Slice by question type, model and user group | One leaderboard | The practical question is where to fix first, not who wins |
 
-## How it works
-
-```mermaid
-flowchart LR
-    A["drug label records"] --> B["10 question templates"]
-    B --> C["questions + reference answers"]
-    C --> D["LLM answers<br/>ChatGPT, Claude, LLaMA2, Clova"]
-    D --> E["GPT-4 Turbo judge<br/>reference + rubric"]
-    C --> E
-    E --> F["scores per criterion<br/>suitable yes/no"]
-    F --> G["by question type,<br/>model, user group"]
-```
-
-## Installation and usage
+## 🚀 Quick start
 
 ```bash
 pip install openai pandas pytest
@@ -69,7 +77,7 @@ Each input line holds `question`, `reference`, `answer`, `model`, `question_type
 The 2024 answer and reference files are not in this repository.
 `collection/answer_collection.ipynb` shows how the answers were collected.
 
-## Evaluation
+## 📊 Evaluation
 
 ### What the 2024 analysis found
 
@@ -102,7 +110,7 @@ I re-read the notebooks for this README, and four points limit how far the table
 
 The tests use stub clients and made-up fixtures, so they check the code paths, not the 2024 results.
 
-## What came next
+## 🔭 What came next
 
 The study's conclusion was that free answers were not reliable enough, especially for dosage and special populations.
 Within the same internship, the lab moved from measuring the problem to reducing it.
@@ -119,7 +127,7 @@ Roadmap:
 3. Judge LLaMA2 in a consistent language, either by translating reliably or by judging all models in English.
 4. Score RAG answers against free answers with the same judge, to measure what grounding bought.
 
-## Repository layout
+## 🗂️ Repository layout
 
 ```
 collection/answer_collection.ipynb   batch answer collection with retry and timeout
@@ -132,7 +140,7 @@ prototype/                           early FastAPI and Streamlit chatbot sketche
 docs/JOURNEY.md                      how the study and its evaluation evolved
 ```
 
-## What I learned
+## 🧠 What I learned
 
 An LLM judge is itself a model, and it needs its own evaluation.
 A percentage without a denominator is not a finding.
