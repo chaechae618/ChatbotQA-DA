@@ -16,7 +16,7 @@ The judge code from 2024 was not kept.
 | | |
 |---|---|
 | Where | Artificial Intelligence Application (AIA) Lab, Hongik University, research intern |
-| When | March to June 2024 (internship March to December 2024) |
+| When | March to June 2024, during the 2024 AIA Lab internship |
 | My role | Question set and answer collection, judge criteria, analysis and reporting |
 | Related | Evaluation design here carried into [SeoulFit](https://github.com/chaechae618/seoulfit) and [M2M](https://github.com/chaechae618/M2M) |
 
