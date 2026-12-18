@@ -21,6 +21,21 @@
 | My role | Question set and answer collection, judge criteria, analysis and reporting |
 | Related | Evaluation design here carried into [SeoulFit](https://github.com/chaechae618/seoulfit) and [M2M](https://github.com/chaechae618/M2M) |
 
+## 📌 Overview
+
+An evaluation of about **4,000 chatbot answers to medication questions**.
+The answers came from four LLM variants (ChatGPT, Claude, LLaMA2, Clova) and were graded by GPT-4 Turbo acting as a judge.
+The judge compared each answer against expert reference answers built from public drug label data.
+The study looked for which question types fail most, how the models differ, and whether answers suit three special user groups: older adults, children and adolescents.
+
+The main findings were:
+- Dosage ("how do I take it") questions were the largest and most important category.
+- LLaMA2 gave the most complete answers, while ChatGPT was strongest on depth and appropriateness.
+- No model handled questions from adolescents suitably.
+
+The judge code from 2024 was not kept.
+`judge/` is a **labelled rebuild** of it, with the checks the original analysis lacked.
+
 ## 💡 Why this exists
 
 > 👵 *"Can I take this cold medicine with my blood pressure pills?" asked on behalf of a parent, typed into a general chatbot.*
