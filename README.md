@@ -1,71 +1,139 @@
-## 🏥 Medical Chatbot QA Response Analysis & Accuracy Quantification  
-📅 Mar. 2024 – Jun. 2024  
-🎯 *Evaluating and improving LLM-based chatbot performance for healthcare-specific queries*
+# Medical chatbot answers under an LLM judge
 
----
+An evaluation of about **4,000 chatbot answers to medication questions**.
+The answers came from four LLM variants (ChatGPT, Claude, LLaMA2, Clova) and were graded by GPT-4 Turbo acting as a judge.
+The judge compared each answer against expert reference answers built from public drug label data.
+The study looked for which question types fail most, how the models differ, and whether answers suit three special user groups: older adults, children and adolescents.
 
-### 🧩 Overview  
-- 약 4,000건의 **LLM 기반 의료 QA 기록**을 분석하여 챗봇 응답 품질 향상 방향 제시  
-- **사용자군별 적합성 분석**, **질문 유형별 오류 패턴 파악**, **모델별 응답 구조 비교**를 통해 실무 인사이트 도출  
-- ChatGPT, Claude, LLaMA2, Clova 등의 **LLM 모델 성능을 정량적으로 비교**하고 개선 전략 제시  
+The main findings were:
+- Dosage ("how do I take it") questions were the largest and most important category.
+- LLaMA2 gave the most complete answers, while ChatGPT was strongest on depth and appropriateness.
+- No model handled questions from adolescents suitably.
 
----
+The judge code from 2024 was not kept.
+`judge/` is a **labelled rebuild** of it, with the checks the original analysis lacked.
 
-### 📊 Data Summary
+| | |
+|---|---|
+| Where | Artificial Intelligence Application (AIA) Lab, Hongik University, research intern |
+| When | March to June 2024 (internship March to December 2024) |
+| My role | Question set and answer collection, judge criteria, analysis and reporting |
+| Related | Evaluation design here carried into [SeoulFit](https://github.com/chaechae618/seoulfit) and [M2M](https://github.com/chaechae618/M2M) |
 
-- **Data Type**:  
-  - 실제 LLM 기반 의료 챗봇 응답 기록 (비정형 텍스트)  
-  - 전문가 정답 레퍼런스 (정형 텍스트)  
-- **Data Volume**:  
-  - 약 4,000건  
-- **Content**:  
-  - 복용법, 상호작용, 효능효과 관련 사용자 질의  
-  - 임산부, 어린이, 고령자 등 **특수 사용자군 질의**  
-  - LLM(Claude, ChatGPT, LLaMA2 등)의 응답과 전문가 정답 비교
+## Why this project
 
----
+By 2024 people were already asking general chatbots how to take their medicines.
+A wrong answer about a dose, an interaction or use in pregnancy has a direct cost.
+A question asked on behalf of a child or an older parent needs a different answer from one for a healthy adult.
+The lab wanted to know where these answers go wrong before building anything medical on top of an LLM.
 
-### 📌 Key Findings
+Checking 4,000 answers by hand was not feasible.
+Asking an LLM to grade them was, provided it graded against a trusted reference rather than its own knowledge.
+That framing shaped every later choice: build questions from public drug label data, so that every question has an expert answer.
+Then grade agreement with that answer on a fixed rubric and slice the results by question type, model and user group.
 
-- **❶ 질문 유형별 분석**  
-  - 복용법 관련 질문이 가장 많아 **우선 개선 영역**으로 식별  
-  - 핵심 정보: 복용법 > 상호작용 > 효능효과
+## Design decisions
 
-- **❷ LLM 모델별 응답 구조 분석**  
-  - LLaMA2: 높은 응답 완성도  
-  - ChatGPT: 깊이·적정성에서 강점  
-  - **결합 전략** 필요 (LLaMA2 + ChatGPT 스타일)
+| Decision | Alternative we rejected | Why |
+|---|---|---|
+| Generate questions from drug label records using 10 templates (product name, equivalent product, prohibited combination, age, efficacy, general information, ingredients in Korean and English, pregnancy, usage) | Collect real user questions | Every templated question has an exact reference answer, and the question types are balanced by construction |
+| Batch collection with retry (5 tries) and a 40 s timeout | Manual chat sessions | Thousands of calls must survive rate limits and overloads without skipping questions silently |
+| Pharmacist system prompt that asks for Korean answers and forbids "consult your doctor" filler | The default assistant prompt | The study measures content. Boilerplate hedges would make every answer look equally safe. A deployed system would restore them |
+| GPT-4 Turbo as judge, given the reference answer | Human graders for everything, or a judge without a reference | Humans do not scale to 4,000 answers. A judge without a reference grades its own beliefs |
+| Rubric: accuracy, completeness, clarity, depth (1 to 5), plus suitability for the asking group | One overall score | Separate criteria show why an answer fails. Suitability isolates the special-population problem |
+| Slice by question type, model and user group | One leaderboard | The practical question is where to fix first, not who wins |
 
-- **❸ 연령대별 적합성 분석**  
-  - 고령자 질의: LLaMA2 33%  
-  - 소아 질의: ChatGPT 33%  
-  - 청소년: 모든 모델 적합도 0% → 개선 필요성 제기
+## How it works
 
----
+```mermaid
+flowchart LR
+    A["drug label records"] --> B["10 question templates"]
+    B --> C["questions + reference answers"]
+    C --> D["LLM answers<br/>ChatGPT, Claude, LLaMA2, Clova"]
+    D --> E["GPT-4 Turbo judge<br/>reference + rubric"]
+    C --> E
+    E --> F["scores per criterion<br/>suitable yes/no"]
+    F --> G["by question type,<br/>model, user group"]
+```
 
-### 🧠 Project Outcomes
+## Installation and usage
 
-- ✅ 4,000+건 QA 데이터 기반 정량 평가 체계 수립  
-- ✅ 오류 발생 질문 유형 및 패턴 도출  
-- ✅ 모델별 응답 품질 영향 요인 도출  
-- ✅ 의료 특화 챗봇 개발을 위한 구조적 개선 방향 제시  
-- ✅ 전체 파이프라인 경험 확보 (전처리 → 분석 → 시각화 → 개선 제안)
+```bash
+pip install openai pandas pytest
+python -m pytest -q tests                                  # 10 tests, no API calls
+OPENAI_API_KEY=... python -m judge.llm_judge answers.jsonl judged.jsonl
+```
 
----
+Each input line holds `question`, `reference`, `answer`, `model`, `question_type` and `user_group`.
+`judge/analysis.py` turns the judged file into tables, and runs the checks described below.
+The 2024 answer and reference files are not in this repository.
+`collection/answer_collection.ipynb` shows how the answers were collected.
 
-### ⚙️ Tech Stack
+## Evaluation
 
-- **Data Handling**: `Python`, `Pandas`, `NumPy`, `Scikit-learn`  
-- **AI & Evaluation**: `OpenAI API (GPT-4 Turbo)`, `Prompt Engineering`, `LLM Response Evaluation Metrics`  
+### What the 2024 analysis found
 
----
+| Slice | Finding |
+|---|---|
+| Question type | Usage (dosage) questions were the largest group and the first place to improve; importance ran usage > interaction > efficacy |
+| Model | LLaMA2 gave the most complete answers; ChatGPT scored best on depth and appropriateness; a combined style was recommended |
+| Older adults | LLaMA2 33% |
+| Children | ChatGPT 33% |
+| Adolescents | 0% for every model |
 
-### 🧪 System Workflow (Step-by-Step)
+### What re-reading the analysis showed
 
-1. **데이터 전처리 및 기준 설계**  
-   - 4,000건 의료 QA 데이터 로딩 및 전처리 (토큰화, 정규화 등)  
-   - 응답 품질 평가를 위한 정량적 기준 수립 (정확성, 완성도, 구조화 정도 등)
+I re-read the notebooks for this README, and four points limit how far the table above carries:
 
-2. **LLM 응답 품질 수치화 분석**  
-   - ChatGPT, Claude, LLaMA2 등 주요 LLM의 답변을 GPT-4 Turbo로 평가  
-   - 다층 기준(완성도, 명확성, 깊이
+1. **The age figures are model counts, not answer rates.** The age-group notebook could no longer find its source files. It rebuilds the chart from values typed in from an earlier graph, a 3 x 4 coverage matrix in which each model covers exactly one age group and none covers adolescents. Read that way, "33%" means one of three models, not a third of many answers. That is a much weaker statement than it looks.
+2. **Sample sizes differ and are not shown.** One comparison loads 59 LLaMA2 answers next to 200 each from ChatGPT and Clova. With no n per cell, a percentage cannot be judged. One out of three has a 95% interval of 6% to 79%.
+3. **One model was compared in another language.** LLaMA2 answered in English. The translation step failed in the saved run (the translation library returned an unawaited coroutine), so length and readability statistics put English text next to Korean.
+4. **The judge was never checked.** There is no human-labelled sample to measure agreement. GPT-4 Turbo also graded answers from its own family, so self-preference cannot be ruled out.
+
+### How the rebuild addresses these
+
+| Problem | Check in `judge/analysis.py` |
+|---|---|
+| Rates without n | `suitability_table` reports n and a Wilson 95% interval for every cell |
+| Unverified judge | `cohen_kappa` against a human-labelled sample of "suitable" decisions |
+| Self-preference | `same_family_gap`: mean score of the judge's model family minus the others |
+| Verbosity reward | `length_bias`: Spearman correlation between answer length and completeness score |
+| Malformed judge output | `parse_judgement` rejects out-of-range or missing fields; one retry, then the item is recorded as an error, never guessed |
+
+The tests use stub clients and made-up fixtures, so they check the code paths, not the 2024 results.
+
+## What came next
+
+The study's conclusion was that free answers were not reliable enough, especially for dosage and special populations.
+Within the same internship, the lab moved from measuring the problem to reducing it.
+It built a LangChain-based RAG pipeline that answers from the drug label records themselves.
+My part there was data consistency: I identified and resolved 687 entity mismatches in the pipeline's retrieval data, so that the records it retrieves agree with each other.
+
+Evaluation stayed with me.
+The habit of grading against a reference, slicing by the cases that matter and asking how many samples sit behind a number became the evaluation frameworks of my later projects.
+SeoulFit evaluates constraint violations in generated travel plans, and M2M evaluates mentoring answers.
+
+Roadmap:
+1. Re-judge the stored answers with the rebuilt code, and report every cell with its n and interval.
+2. Label 200 answers by hand and report the judge's agreement before trusting any table.
+3. Judge LLaMA2 in a consistent language, either by translating reliably or by judging all models in English.
+4. Score RAG answers against free answers with the same judge, to measure what grounding bought.
+
+## Repository layout
+
+```
+collection/answer_collection.ipynb   batch answer collection with retry and timeout
+analysis/eda.ipynb                   2024 exploratory analysis and charts
+judge/rubric.py                      criteria, user groups, question types (rebuild)
+judge/llm_judge.py                   prompt, JSON validation, judge runner (rebuild)
+judge/analysis.py                    tables with n and intervals, judge checks (rebuild)
+tests/test_judge.py                  10 tests with stub clients
+prototype/                           early FastAPI and Streamlit chatbot sketches
+docs/JOURNEY.md                      how the study and its evaluation evolved
+```
+
+## What I learned
+
+An LLM judge is itself a model, and it needs its own evaluation.
+A percentage without a denominator is not a finding.
+Writing this up two years later made both points concrete: the most quoted line of the original analysis most likely meant one model out of three.
