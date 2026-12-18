@@ -49,6 +49,7 @@ The lab wanted to know where these answers go wrong before building anything med
 ## 🏗️ Architecture
 
 ```mermaid
+%%{init: {"htmlLabels": false}}%%
 flowchart LR
     DL[("💊 Public drug label data")]:::store --> T["🧩 10 question templates"]:::rule
     T --> QA["❓ Questions plus<br/>expert reference answers"]:::input
